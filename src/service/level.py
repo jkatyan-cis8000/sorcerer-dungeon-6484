@@ -1,7 +1,6 @@
-from src.config.settings import MAX_PLAYER_HP
-from src.repo.map_generator import generate_map
 from src.types.entity import Player, Monster, TreasureChest
 from src.types.map import GameMap, GridCoordinate
+from src.config.settings import MAX_PLAYER_HP, HP_RESTORE_RANGE
 
 
 def create_player() -> Player:
@@ -25,9 +24,6 @@ def create_monster(position: GridCoordinate, difficulty: str = 'medium') -> Mons
 
 
 def create_chest(position: GridCoordinate) -> TreasureChest:
-    from src.config.settings import HP_RESTORE_RANGE
-    from src.repo.level_loader import save_level, load_level
-    
     restore_min, restore_max = HP_RESTORE_RANGE
     hp_restore = (restore_min, restore_max)
     
@@ -37,16 +33,32 @@ def create_chest(position: GridCoordinate) -> TreasureChest:
     )
 
 
-def create_level(level_num: int = 1) -> tuple[GameMap, Player, list[Monster], TreasureChest]:
-    game_map = generate_map()
-    player = create_player()
+def check_level_complete(player_pos: GridCoordinate, door_pos: GridCoordinate) -> bool:
+    """Check if player has reached the door."""
+    return player_pos.x == door_pos.x and player_pos.y == door_pos.y
+
+
+def spawn_monsters(count: int, game_map: GameMap) -> list[Monster]:
+    """Spawn monsters at random floor positions."""
+    from src.config.difficulty import MAX_MONSTERS_PER_LEVEL
+    from src.repo.map_generator import generate_map
     
-    monsters = [
-        create_monster(GridCoordinate(x=10, y=10), 'easy'),
-        create_monster(GridCoordinate(x=20, y=15), 'medium'),
-        create_monster(GridCoordinate(x=30, y=20), 'hard')
-    ]
+    max_monsters = min(count, MAX_MONSTERS_PER_LEVEL)
+    monsters = []
     
-    chest = create_chest(GridCoordinate(x=78, y=78))
+    grid = game_map.grid
+    width = game_map.width
+    height = game_map.height
     
-    return game_map, player, monsters, chest
+    for i in range(max_monsters):
+        attempts = 0
+        while attempts < 100:
+            x = 2 + (i * 10) % (width - 4)
+            y = 2 + (i * 7) % (height - 4)
+            if grid[y][x] == TileType.FLOOR:
+                monster = create_monster(GridCoordinate(x=x, y=y), 'easy')
+                monsters.append(monster)
+                break
+            attempts += 1
+    
+    return monsters
