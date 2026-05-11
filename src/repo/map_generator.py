@@ -1,7 +1,4 @@
 import random
-from collections import deque
-from typing import List, Tuple
-
 from src.config.settings import GRID_WIDTH, GRID_HEIGHT
 from src.types.map import GameMap, GridCoordinate, TileType
 
@@ -62,23 +59,23 @@ def _add_door_and_chest(grid: list[list[TileType]]) -> tuple[GridCoordinate, Gri
     return door_pos, chest_pos
 
 
-def _is_valid_path_exists(
-    grid: List[List[TileType]], start: Tuple[int, int], end: Tuple[int, int]
+def _path_exists(
+    grid: list[list[TileType]], start: tuple[int, int], end: tuple[int, int]
 ) -> bool:
-    if grid[start[1]][start[0]] == "#" or grid[end[1]][end[0]] == "#":
+    if grid[start[1]][start[0]] == TileType.WALL or grid[end[1]][end[0]] == TileType.WALL:
         return False
     
     height = len(grid)
     width = len(grid[0]) if height > 0 else 0
     
     visited = set()
-    queue = deque([start])
+    queue = [start]
     visited.add(start)
     
     directions = [(-1, 0), (1, 0), (0, -1), (0, 1)]
     
     while queue:
-        x, y = queue.popleft()
+        x, y = queue.pop(0)
         
         if (x, y) == end:
             return True
@@ -88,7 +85,7 @@ def _is_valid_path_exists(
             
             if (0 <= nx < width and 0 <= ny < height and
                 (nx, ny) not in visited and
-                grid[ny][nx] != "#"):
+                grid[ny][nx] != TileType.WALL):
                 visited.add((nx, ny))
                 queue.append((nx, ny))
     
@@ -101,7 +98,7 @@ def generate_map(width: int = GRID_WIDTH, height: int = GRID_HEIGHT) -> GameMap:
     start_pos = GridCoordinate(x=1, y=1)
     door_pos, _ = _add_door_and_chest(grid)
     
-    while not _is_valid_path_exists(grid, (start_pos.x, start_pos.y), (door_pos.x, door_pos.y)):
+    while not _path_exists(grid, (start_pos.x, start_pos.y), (door_pos.x, door_pos.y)):
         grid = _generate_flood_fill_map(width, height)
         door_pos, _ = _add_door_and_chest(grid)
     
